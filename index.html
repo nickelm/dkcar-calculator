@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Private Lease Calculator — Denmark</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f1115; --surface: #1a1d24; --surface2: #22262f; --border: #2e333d;
+    --text: #e4e6eb; --text-dim: #8b90a0; --accent: #4c9aff; --green: #4ade80;
+    --orange: #fb923c; --red: #f87171; --yellow: #facc15; --radius: 10px;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'DM Sans',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; padding:2rem; -webkit-text-size-adjust:100%; }
+  header { max-width:1200px; margin:0 auto 2rem; }
+  header h1 { font-size:1.6rem; font-weight:700; letter-spacing:-0.02em; }
+  header p { color:var(--text-dim); font-size:0.85rem; margin-top:0.3rem; }
+  .layout { max-width:1200px; margin:0 auto; display:grid; grid-template-columns:340px 1fr; gap:1.5rem; align-items:start; }
+  @media(max-width:1024px){ .layout{grid-template-columns:1fr;} .sidebar{position:static;} }
+
+  .sidebar { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:1.25rem; position:sticky; top:2rem; }
+  .sidebar h2 { font-size:0.75rem; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; color:var(--text-dim); margin-bottom:1rem; }
+  .field { margin-bottom:1rem; }
+  .field label { display:block; font-size:0.8rem; font-weight:500; color:var(--text-dim); margin-bottom:0.3rem; }
+  .field select, .field input[type="text"], .field input[type="number"] {
+    width:100%; background:var(--surface2); border:1px solid var(--border); border-radius:6px;
+    color:var(--text); font-family:'DM Sans',sans-serif; font-size:16px; padding:0.55rem 0.7rem; outline:none;
+  }
+  .field select:focus, .field input:focus { border-color:var(--accent); }
+  .field input[type="range"] { width:100%; -webkit-appearance:none; background:transparent; border:none; margin-top:0.3rem; touch-action:none; }
+  .field input[type="range"]::-webkit-slider-track { height:6px; background:var(--border); border-radius:3px; }
+  .field input[type="range"]::-webkit-slider-thumb { -webkit-appearance:none; width:28px; height:28px; border-radius:50%; background:var(--accent); border:3px solid var(--bg); margin-top:-11px; cursor:pointer; }
+  .range-labels { display:flex; justify-content:space-between; font-size:0.7rem; color:var(--text-dim); margin-top:0.2rem; }
+  .range-value { font-family:'JetBrains Mono',monospace; font-size:0.85rem; font-weight:500; color:var(--accent); margin-top:0.2rem; }
+  .divider { border:none; border-top:1px solid var(--border); margin:1.2rem 0; }
+
+  .btn { display:inline-flex; align-items:center; gap:0.4rem; padding:0.6rem 1.1rem; font-family:'DM Sans',sans-serif; font-size:0.85rem; font-weight:600; border-radius:6px; cursor:pointer; transition:all 0.15s; border:1px solid var(--border); background:var(--surface2); color:var(--text); -webkit-tap-highlight-color:transparent; }
+  .btn:hover { border-color:var(--accent); color:var(--accent); }
+  .btn-primary { background:var(--accent); border-color:var(--accent); color:#000; }
+  .btn-primary:hover { background:#6ab0ff; border-color:#6ab0ff; }
+  .btn-danger { color:var(--red); }
+  .btn-danger:hover { border-color:var(--red); }
+  .btn-row { display:flex; gap:0.5rem; flex-wrap:wrap; margin-top:0.5rem; }
+
+  .main { display:flex; flex-direction:column; gap:1.5rem; }
+  .summary-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:1rem; }
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:1.1rem; }
+  .card .label { font-size:0.7rem; font-weight:600; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-dim); margin-bottom:0.4rem; }
+  .card .value { font-family:'JetBrains Mono',monospace; font-size:1.4rem; font-weight:600; }
+  .card .sub { font-size:0.75rem; color:var(--text-dim); margin-top:0.2rem; }
+
+  .table-wrap { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); overflow-x:auto; -webkit-overflow-scrolling:touch; }
+  .table-wrap h3 { font-size:0.75rem; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; color:var(--text-dim); padding:1rem 1.25rem 0; }
+  table { width:100%; border-collapse:collapse; font-size:0.82rem; min-width:700px; }
+  th { text-align:left; font-weight:600; font-size:0.72rem; text-transform:uppercase; letter-spacing:0.05em; color:var(--text-dim); padding:0.8rem 1rem; border-bottom:1px solid var(--border); white-space:nowrap; }
+  td { padding:0.75rem 1rem; border-bottom:1px solid var(--border); font-family:'JetBrains Mono',monospace; font-size:0.78rem; white-space:nowrap; }
+  tr:last-child td { border-bottom:none; }
+  td:first-child { font-family:'DM Sans',sans-serif; font-weight:500; white-space:normal; min-width:140px; }
+  .highlight-row { background:rgba(76,154,255,0.06); }
+  .cheapest { color:var(--green); font-weight:600; }
+
+  .chart-section { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:1.25rem; }
+  .chart-section h3 { font-size:0.75rem; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; color:var(--text-dim); margin-bottom:0; }
+  .bar-row { display:flex; align-items:center; gap:0.6rem; margin-bottom:0.6rem; }
+  .bar-label { width:140px; flex-shrink:0; font-size:0.78rem; font-weight:500; text-align:right; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  @media(min-width:700px){ .bar-label{width:180px;} }
+  .bar-track { flex:1; height:32px; background:var(--surface2); border-radius:4px; overflow:hidden; }
+  .bar-fill { height:100%; border-radius:4px; transition:width 0.5s ease; display:flex; align-items:center; padding-left:0.6rem; }
+  .bar-fill span { font-family:'JetBrains Mono',monospace; font-size:0.72rem; font-weight:600; color:#000; white-space:nowrap; }
+  .bar-c0{background:var(--accent);} .bar-c1{background:var(--green);} .bar-c2{background:var(--orange);}
+  .bar-c3{background:var(--yellow);} .bar-c4{background:#c084fc;} .bar-c5{background:#f472b6;}
+  .bar-c6{background:#67e8f9;} .bar-c7{background:#a3e635;} .bar-c8{background:#fda4af;} .bar-c9{background:#86efac;}
+
+  .modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:100; justify-content:center; align-items:flex-start; padding:2rem 1rem; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+  .modal-overlay.active { display:flex; }
+  .modal { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:1.5rem; width:520px; max-width:100%; }
+  .modal h2 { font-size:1rem; font-weight:700; margin-bottom:1rem; }
+  .modal h3 { font-size:0.8rem; font-weight:600; color:var(--text-dim); margin:0.8rem 0 0.5rem; }
+  .modal .field { margin-bottom:0.8rem; }
+  .modal .btn-row { margin-top:1.2rem; justify-content:flex-end; }
+
+  @media(max-width:600px){
+    body { padding:1rem; }
+    header h1 { font-size:1.3rem; }
+    .summary-grid { grid-template-columns:1fr 1fr; }
+    .card .value { font-size:1.2rem; }
+  }
+
+  .sidebar-section { }
+  .collapsible {
+    cursor:pointer; -webkit-tap-highlight-color:transparent; user-select:none;
+    display:flex; align-items:center; gap:0.4rem;
+  }
+  .collapsible:hover { color:var(--text); }
+  .collapse-icon {
+    font-size:0.7rem; transition:transform 0.2s; display:inline-block; width:0.8rem;
+  }
+  .sidebar-section.collapsed .collapse-icon { transform:rotate(-90deg); }
+  .sidebar-section.collapsed .section-content {
+    display:none;
+  }
+
+  .tier-row { display:grid; grid-template-columns:1fr 1fr auto; gap:0.5rem; align-items:end; margin-bottom:0.5rem; }
+  .tier-row input, .km-row input { width:100%; background:var(--surface2); border:1px solid var(--border); border-radius:6px; color:var(--text); font-family:'DM Sans',sans-serif; font-size:0.85rem; padding:0.45rem 0.6rem; outline:none; }
+  .tier-row input:focus, .km-row input:focus { border-color:var(--accent); }
+  .row-remove { background:none; border:1px solid var(--border); border-radius:6px; color:var(--red); cursor:pointer; padding:0.45rem 0.6rem; font-size:0.85rem; }
+  .row-remove:hover { border-color:var(--red); }
+  .grid-header { display:grid; gap:0.5rem; font-size:0.7rem; color:var(--text-dim); font-weight:600; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:0.3rem; }
+  .grid-header-2 { grid-template-columns:1fr 1fr auto; }
+  .grid-header span:last-child { width:34px; }
+  .add-row-btn { background:none; border:1px dashed var(--border); border-radius:6px; color:var(--text-dim); cursor:pointer; padding:0.4rem; font-size:0.8rem; font-family:'DM Sans',sans-serif; width:100%; transition:all 0.15s; margin-top:0.3rem; }
+  .add-row-btn:hover { border-color:var(--accent); color:var(--accent); }
+  .note { font-size:0.72rem; color:var(--text-dim); font-style:italic; margin-top:0.3rem; }
+
+  .km-row { display:grid; grid-template-columns:1fr 1fr auto; gap:0.5rem; align-items:end; margin-bottom:0.5rem; }
+
+  .tab-bar { display:flex; gap:0; margin-bottom:0.8rem; }
+  .tab-bar button { flex:1; padding:0.5rem; font-family:'DM Sans',sans-serif; font-size:0.78rem; font-weight:600; border:1px solid var(--border); background:var(--surface2); color:var(--text-dim); cursor:pointer; transition:all 0.15s; }
+  .tab-bar button:first-child { border-radius:6px 0 0 6px; }
+  .tab-bar button:last-child { border-radius:0 6px 6px 0; }
+  .tab-bar button.active { background:var(--accent); border-color:var(--accent); color:#000; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Private Lease Calculator</h1>
+  <p>Compare car leases across models, trims, and driving allowances — Denmark</p>
+</header>
+
+<div class="layout">
+  <div class="sidebar">
+    <div class="sidebar-section" id="secParams">
+      <h2 class="collapsible" onclick="toggleSection('secParams')"><span class="collapse-icon">▾</span> Parameters</h2>
+      <div class="section-content">
+        <div class="field">
+          <label>Select car</label>
+          <select id="carSelect"><option value="">— choose a car —</option></select>
+        </div>
+        <div class="field" id="tierField" style="display:none;">
+          <label>Down payment tier</label>
+          <select id="tierSelect"></select>
+        </div>
+        <div class="field">
+          <label>Lease period (months)</label>
+          <select id="periodSelect">
+            <option value="24">24 months</option>
+            <option value="36">36 months</option>
+            <option value="48" selected>48 months</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Annual driving (km)</label>
+          <input type="range" id="drivingRange" min="5000" max="75000" step="1000" value="25000">
+          <div class="range-value" id="drivingValue">25,000 km/year</div>
+          <div class="range-labels"><span>5,000</span><span>75,000</span></div>
+        </div>
+      </div>
+    </div>
+
+    <hr class="divider">
+    <div class="sidebar-section" id="secCommute">
+      <h2 class="collapsible" onclick="toggleSection('secCommute')"><span class="collapse-icon">▾</span> Your commute</h2>
+      <div class="section-content">
+        <div class="field">
+          <label>Daily roundtrip (km)</label>
+          <input type="number" id="commuteKm" value="76" min="0" step="1">
+        </div>
+        <div class="field">
+          <label>Weekdays per year</label>
+          <input type="number" id="commuteDays" value="260" min="0" step="1">
+        </div>
+        <div style="font-size:0.78rem; color:var(--text-dim); margin-top:0.3rem;">
+          Estimated annual: <span id="commuteAnnual" style="color:var(--accent); font-family:'JetBrains Mono',monospace;">19,760 km</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="summary-grid">
+      <div class="card"><div class="label">Monthly cost</div><div class="value" id="summaryMonthly">—</div><div class="sub" id="summaryCarName">Select a car</div></div>
+      <div class="card"><div class="label">Total lease cost</div><div class="value" id="summaryTotal">—</div><div class="sub" id="summaryPeriod">—</div></div>
+      <div class="card"><div class="label">Driving surcharge</div><div class="value" id="summarySurcharge">—</div><div class="sub" id="summarySurchargeNote">—</div></div>
+      <div class="card"><div class="label">Cost per km</div><div class="value" id="summaryPerKm">—</div><div class="sub">Over full lease</div></div>
+    </div>
+
+    <div class="chart-section">
+      <div style="display:flex; align-items:center; gap:1rem; margin-bottom:1rem;">
+        <h3 style="margin-bottom:0;">Comparison</h3>
+        <select id="chartMetric" style="background:var(--surface2); border:1px solid var(--border); border-radius:6px; color:var(--text); font-family:'DM Sans',sans-serif; font-size:0.8rem; padding:0.4rem 0.6rem; outline:none;">
+          <option value="monthly">Monthly cost</option>
+          <option value="total">Total lease cost</option>
+          <option value="perkm">Cost per km</option>
+          <option value="range">WLTP Range</option>
+        </select>
+        <label style="font-size:0.75rem; color:var(--text-dim); display:flex; align-items:center; gap:0.3rem; cursor:pointer; margin-left:auto;">
+          <input type="checkbox" id="chartSort" checked style="accent-color:var(--accent);"> Sort
+        </label>
+      </div>
+      <div id="barChart"></div>
+      <div id="barEmpty" class="empty-state" style="padding:1.5rem;"><p>Add at least one car.</p></div>
+    </div>
+
+    <div class="table-wrap">
+      <h3>Detailed breakdown</h3>
+      <table>
+        <thead><tr>
+          <th>Car / Trim</th><th>Base/mo</th><th>Down</th><th>Km incl.</th>
+          <th>Surcharge/mo</th><th>Total/mo</th><th>Total lease</th>
+        </tr></thead>
+        <tbody id="tableBody">
+          <tr><td colspan="7" style="text-align:center;color:var(--text-dim);padding:2rem;">No cars added yet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h2 id="modalTitle">Add car</h2>
+    <div class="field"><label>Car name</label><input type="text" id="mName" placeholder="e.g. Volvo EX30"></div>
+    <div class="field"><label>Trim / variant</label><input type="text" id="mTrim" placeholder="e.g. Single Motor Extended Range"></div>
+
+    <h3>Down payment &amp; monthly cost tiers</h3>
+    <p class="note" style="margin-bottom:0.6rem;">One row per pricing option.</p>
+    <div class="grid-header grid-header-2"><span>Down (DKK)</span><span>Monthly (DKK)</span><span></span></div>
+    <div id="tierRows"></div>
+    <button class="add-row-btn" onclick="addTierRow()">+ Add tier</button>
+
+    <hr class="divider">
+    <h3>Driving allowance pricing</h3>
+    <div class="tab-bar" id="kmModeTab">
+      <button class="active" onclick="setKmMode('flat')">Flat per 5k km</button>
+      <button onclick="setKmMode('schedule')">Custom schedule</button>
+    </div>
+
+    <div id="kmFlatSection">
+      <div class="field"><label>Base km/year included</label><input type="number" id="mKmIncl" min="0" step="1000" value="10000"></div>
+      <div class="field"><label>Extra cost per 5,000 km/year (DKK/month)</label><input type="number" id="mExtraKm" min="0" step="1" value="300"></div>
+      <div class="field"><label>Max km/year (0 = no limit)</label><input type="number" id="mMaxKm" min="0" step="5000" value="0"></div>
+    </div>
+
+    <div id="kmScheduleSection" style="display:none;">
+      <p class="note" style="margin-bottom:0.6rem;">Enter the total monthly cost at each km level (not the surcharge — the full monthly payment at base down payment tier). The system calculates surcharges automatically.</p>
+      <div class="grid-header grid-header-2"><span>Km/year</span><span>Monthly total (DKK)</span><span></span></div>
+      <div id="kmRows"></div>
+      <button class="add-row-btn" onclick="addKmRow()">+ Add km level</button>
+    </div>
+
+    <hr class="divider">
+    <div class="field"><label>WLTP range (km)</label><input type="number" id="mRange" min="0" step="1"></div>
+    <div class="field"><label>Towing capacity (kg)</label><input type="number" id="mTow" min="0" step="100"></div>
+    <div class="btn-row">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveCar()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/*
+  Car data model:
+  {
+    name, trim,
+    tiers: [{down, monthly}],           // sorted by down asc
+    kmMode: 'flat' | 'schedule',
+    // flat mode:
+    kmIncluded, extraKmCostPer5k, maxKm,
+    // schedule mode:
+    kmSchedule: [{km, monthly}],         // monthly = total monthly at base tier for this km level
+    range, tow
+  }
+
+  For schedule mode, surcharge = interpolated monthly at target km - monthly at lowest km in schedule.
+  The schedule's monthly values are relative to the lowest-down tier's base cost.
+*/
+
+let cars = [];
+let selectedTiers = {};
+let editingIndex = -1;
+let modalTiers = [];
+let modalKmMode = 'flat';
+let modalKmRows = [];
+
+// ── Seed data ──
+cars.push({
+  name: 'Volvo EX30', trim: 'Single Motor Extended Range',
+  tiers: [{down:19995, monthly:2995}],
+  kmMode:'flat', kmIncluded:10000, extraKmCostPer5k:300, maxKm:0,
+  kmSchedule:[], range:476, tow:1600
+});
+cars.push({
+  name: 'Kia EV3', trim: 'Long Range',
+  tiers: [{down:19995, monthly:3495}, {down:49995, monthly:2495}],
+  kmMode:'flat', kmIncluded:10000, extraKmCostPer5k:300, maxKm:30000,
+  kmSchedule:[], range:600, tow:0
+});
+cars.push({
+  name: 'MG4', trim: 'Luxury Extended Range',
+  tiers: [{down:19995, monthly:2995}, {down:29995, monthly:2595}, {down:44995, monthly:1995}],
+  kmMode:'flat', kmIncluded:15000, extraKmCostPer5k:300, maxKm:40000,
+  kmSchedule:[], range:450, tow:0
+});
+cars.push({
+  name: 'Polestar 4', trim: 'Nordic Edition RWD',
+  tiers: [{down:24995, monthly:3995}],
+  kmMode:'flat', kmIncluded:10000, extraKmCostPer5k:300, maxKm:0,
+  kmSchedule:[], range:530, tow:1500
+});
+cars.push({
+  name: 'VW ID.4', trim: 'Move 77kWh',
+  tiers: [{down:15000, monthly:3995}, {down:30000, monthly:3395}, {down:45000, monthly:2795}],
+  kmMode:'schedule',
+  kmIncluded:10000, extraKmCostPer5k:0, maxKm:75000,
+  kmSchedule: [
+    {km:10000, monthly:3995},
+    {km:15000, monthly:4195},
+    {km:20000, monthly:4295},
+    {km:25000, monthly:4495},
+    {km:30000, monthly:4595},
+    {km:40000, monthly:4795}
+  ],
+  range:558, tow:0
+});
+cars.push({
+  name: 'Toyota bZ4X', trim: '18" alu',
+  tiers: [{down:9999, monthly:3999}],
+  kmMode:'flat', kmIncluded:15000, extraKmCostPer5k:300, maxKm:0,
+  kmSchedule:[], range:444, tow:0
+});
+cars.push({
+  name: 'Peugeot e-3008', trim: 'GT 73kWh',
+  tiers: [{down:14995, monthly:4595}, {down:29995, monthly:4095}],
+  kmMode:'schedule',
+  kmIncluded:10000, extraKmCostPer5k:0, maxKm:30000,
+  kmSchedule: [
+    {km:10000, monthly:4595},
+    {km:15000, monthly:4895},
+    {km:20000, monthly:5395},
+    {km:25000, monthly:5895},
+    {km:30000, monthly:6395}
+  ],
+  range:519, tow:0
+});
+cars.push({
+  name: 'Citroën ë-C5 Aircross', trim: 'You! 73.7kWh',
+  tiers: [{down:29995, monthly:2995}],
+  kmMode:'schedule',
+  kmIncluded:10000, extraKmCostPer5k:0, maxKm:30000,
+  kmSchedule: [
+    {km:10000, monthly:2995},
+    {km:15000, monthly:3295},
+    {km:20000, monthly:3895},
+    {km:25000, monthly:4495},
+    {km:30000, monthly:5095}
+  ],
+  range:520, tow:0
+});
+selectedTiers = {0:0, 1:0, 2:0, 3:0, 4:0, 5:0, 6:0, 7:0};
+
+// ── DOM ──
+const carSelect = document.getElementById('carSelect');
+const tierField = document.getElementById('tierField');
+const tierSelect = document.getElementById('tierSelect');
+const periodSelect = document.getElementById('periodSelect');
+const drivingRange = document.getElementById('drivingRange');
+const drivingValue = document.getElementById('drivingValue');
+const commuteKm = document.getElementById('commuteKm');
+const commuteDays = document.getElementById('commuteDays');
+const commuteAnnual = document.getElementById('commuteAnnual');
+
+function fmt(n) { return n.toLocaleString('da-DK'); }
+function fmtDKK(n) { return fmt(Math.round(n)) + ' DKK'; }
+
+// ── Surcharge calculation ──
+function calcSurcharge(car, annualKm) {
+  if (car.kmMode === 'schedule' && car.kmSchedule.length >= 2) {
+    return calcScheduleSurcharge(car, annualKm);
+  }
+  // Flat mode
+  const maxKm = car.maxKm || Infinity;
+  const effectiveKm = Math.min(annualKm, maxKm);
+  const extra = Math.max(0, effectiveKm - car.kmIncluded);
+  return Math.ceil(extra / 5000) * car.extraKmCostPer5k;
+}
+
+function calcScheduleSurcharge(car, annualKm) {
+  const sched = car.kmSchedule;
+  if (!sched.length) return 0;
+
+  const maxKm = car.maxKm || sched[sched.length-1].km;
+  const effectiveKm = Math.min(annualKm, maxKm);
+  const baseMonthly = sched[0].monthly; // monthly at lowest km level
+
+  // If below or at first level
+  if (effectiveKm <= sched[0].km) return 0;
+  // If above last level, extrapolate from last two points
+  if (effectiveKm >= sched[sched.length-1].km) {
+    return sched[sched.length-1].monthly - baseMonthly;
+  }
+  // Interpolate
+  for (let i = 0; i < sched.length - 1; i++) {
+    if (effectiveKm >= sched[i].km && effectiveKm <= sched[i+1].km) {
+      const frac = (effectiveKm - sched[i].km) / (sched[i+1].km - sched[i].km);
+      const interpMonthly = sched[i].monthly + frac * (sched[i+1].monthly - sched[i].monthly);
+      return Math.round(interpMonthly - baseMonthly);
+    }
+  }
+  return 0;
+}
+
+function getMaxKm(car) {
+  if (car.kmMode === 'schedule' && car.kmSchedule.length) {
+    return car.maxKm || car.kmSchedule[car.kmSchedule.length-1].km;
+  }
+  return car.maxKm || 0;
+}
+
+function exceedsMax(car, annualKm) {
+  const max = getMaxKm(car);
+  return max > 0 && annualKm > max;
+}
+
+// ── Update ──
+function update() {
+  const annualKm = parseInt(drivingRange.value);
+  const months = parseInt(periodSelect.value);
+  const selIdx = carSelect.value !== '' ? parseInt(carSelect.value) : -1;
+
+  drivingValue.textContent = fmt(annualKm) + ' km/year';
+  commuteAnnual.textContent = fmt((parseInt(commuteKm.value)||0) * (parseInt(commuteDays.value)||0)) + ' km';
+
+  // Tier selector
+  if (selIdx >= 0 && cars[selIdx].tiers.length > 1) {
+    tierField.style.display = '';
+    const car = cars[selIdx];
+    const ti = selectedTiers[selIdx] || 0;
+    tierSelect.innerHTML = car.tiers.map((t,i) =>
+      `<option value="${i}" ${i===ti?'selected':''}>${fmtDKK(t.down)} down → ${fmtDKK(t.monthly)}/mo</option>`
+    ).join('');
+  } else {
+    tierField.style.display = 'none';
+  }
+
+  // Summary
+  if (selIdx >= 0) {
+    const car = cars[selIdx];
+    const ti = selectedTiers[selIdx] || 0;
+    const tier = car.tiers[ti] || car.tiers[0];
+    const surcharge = calcSurcharge(car, annualKm);
+    // For schedule mode, the tier difference from base tier also matters
+    const tierDiff = car.tiers[0].monthly - tier.monthly; // how much cheaper this tier is
+    const monthly = tier.monthly + surcharge;
+    const total = monthly * months + tier.down;
+    const totalKm = annualKm * (months / 12);
+    const over = exceedsMax(car, annualKm);
+
+    document.getElementById('summaryMonthly').textContent = fmtDKK(monthly);
+    document.getElementById('summaryCarName').innerHTML = car.name + ' — ' + car.trim
+      + (over ? '<br><span style="color:#f87171;font-size:0.7rem;">⚠ Exceeds max ' + fmt(getMaxKm(car)) + ' km/yr</span>' : '');
+    document.getElementById('summaryTotal').textContent = fmtDKK(total);
+    document.getElementById('summaryPeriod').textContent = months + ' mo + ' + fmtDKK(tier.down) + ' down';
+    document.getElementById('summarySurcharge').textContent = fmtDKK(surcharge);
+    const baseKm = car.kmMode === 'schedule' && car.kmSchedule.length ? car.kmSchedule[0].km : car.kmIncluded;
+    document.getElementById('summarySurchargeNote').textContent = surcharge > 0
+      ? '+' + fmt(annualKm - baseKm) + ' km above ' + fmt(baseKm) + ' base'
+      : 'Within base allowance';
+    document.getElementById('summaryPerKm').textContent = totalKm > 0 ? (total/totalKm).toFixed(2) + ' DKK' : '—';
+  } else {
+    ['summaryMonthly','summaryTotal','summarySurcharge','summaryPerKm'].forEach(id => document.getElementById(id).textContent = '—');
+    document.getElementById('summaryCarName').textContent = 'Select a car';
+    document.getElementById('summaryPeriod').textContent = '—';
+    document.getElementById('summarySurchargeNote').textContent = '—';
+  }
+
+  // Table
+  const tbody = document.getElementById('tableBody');
+  if (!cars.length) {
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text-dim);padding:2rem;">No cars added yet.</td></tr>';
+  } else {
+    const rows = cars.map((car, i) => {
+      const ti = selectedTiers[i] || 0;
+      const tier = car.tiers[ti] || car.tiers[0];
+      const surcharge = calcSurcharge(car, annualKm);
+      const monthly = tier.monthly + surcharge;
+      const total = monthly * months + tier.down;
+      const over = exceedsMax(car, annualKm);
+      return { car, tier, surcharge, monthly, total, idx: i, over };
+    });
+    const eligible = rows.filter(r => !r.over);
+    const minM = eligible.length ? Math.min(...eligible.map(r => r.monthly)) : Infinity;
+
+    tbody.innerHTML = rows.map(r => {
+      const cheap = r.monthly === minM && eligible.length > 1 && !r.over;
+      const sel = r.idx === selIdx;
+      const tn = r.car.tiers.length > 1 ? ` <span style="color:var(--text-dim);font-size:0.65rem;">(${r.car.tiers.length} tiers)</span>` : '';
+      const maxKm = getMaxKm(r.car);
+      const warn = r.over ? `<br><span style="color:var(--red);font-size:0.65rem;">⚠ Max ${fmt(maxKm)} km/yr</span>` : '';
+      const baseKm = r.car.kmMode === 'schedule' && r.car.kmSchedule.length ? r.car.kmSchedule[0].km : r.car.kmIncluded;
+      const kmInfo = fmt(baseKm) + (maxKm ? ' – ' + fmt(maxKm) : '+');
+      return `<tr class="${sel?'highlight-row':''}" ${r.over?'style="opacity:0.55;"':''}>
+        <td>${r.car.name}${tn}${warn}<br><span style="color:var(--text-dim);font-size:0.72rem;">${r.car.trim}</span></td>
+        <td>${fmtDKK(r.tier.monthly)}</td><td>${fmtDKK(r.tier.down)}</td>
+        <td style="font-size:0.75rem;">${kmInfo}</td>
+        <td>${r.surcharge>0?fmtDKK(r.surcharge):'—'}</td>
+        <td class="${cheap?'cheapest':''}">${fmtDKK(r.monthly)}</td><td>${fmtDKK(r.total)}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  // Bar chart
+  const barChart = document.getElementById('barChart');
+  const barEmpty = document.getElementById('barEmpty');
+  const chartMetric = document.getElementById('chartMetric').value;
+  const chartSort = document.getElementById('chartSort').checked;
+
+  if (!cars.length) {
+    barChart.innerHTML = ''; barEmpty.style.display = 'block';
+  } else {
+    barEmpty.style.display = 'none';
+    const items = cars.map((c, i) => {
+      const ti = selectedTiers[i] || 0;
+      const tier = c.tiers[ti] || c.tiers[0];
+      const surcharge = calcSurcharge(c, annualKm);
+      const monthly = tier.monthly + surcharge;
+      const total = monthly * months + tier.down;
+      const totalKm = annualKm * (months / 12);
+      const perkm = totalKm > 0 ? total / totalKm : 0;
+      const over = exceedsMax(c, annualKm);
+      return { name: c.name, monthly, total, perkm, range: c.range || 0, over, origIdx: i };
+    });
+
+    // Select metric
+    let getValue, formatValue, unit;
+    if (chartMetric === 'total') {
+      getValue = x => x.total; formatValue = v => fmtDKK(v); unit = 'Total lease';
+    } else if (chartMetric === 'perkm') {
+      getValue = x => x.perkm; formatValue = v => v.toFixed(2) + ' DKK/km'; unit = 'Cost/km';
+    } else if (chartMetric === 'range') {
+      getValue = x => x.range; formatValue = v => fmt(v) + ' km'; unit = 'WLTP range';
+    } else {
+      getValue = x => x.monthly; formatValue = v => fmtDKK(v); unit = 'Monthly';
+    }
+
+    // Sort: for range, higher is better so sort descending; for costs, lower is better so sort ascending
+    const sorted = [...items];
+    if (chartSort) {
+      if (chartMetric === 'range') {
+        sorted.sort((a, b) => getValue(b) - getValue(a));
+      } else {
+        sorted.sort((a, b) => getValue(a) - getValue(b));
+      }
+    }
+
+    const maxV = Math.max(...sorted.map(x => getValue(x)));
+    const colors = ['bar-c0','bar-c1','bar-c2','bar-c3','bar-c4','bar-c5','bar-c6','bar-c7','bar-c8','bar-c9'];
+    barChart.innerHTML = sorted.map((x) => {
+      const v = getValue(x);
+      const pct = maxV > 0 ? (v/maxV)*100 : 0;
+      return `<div class="bar-row" ${x.over && chartMetric !== 'range' ? 'style="opacity:0.4;"' : ''}>
+        <div class="bar-label">${x.name}${x.over && chartMetric !== 'range' ? ' ⚠' : ''}</div>
+        <div class="bar-track"><div class="bar-fill ${colors[x.origIdx % colors.length]}" style="width:${pct}%"><span>${formatValue(v)}</span></div></div>
+      </div>`;
+    }).join('');
+  }
+}
+
+function refreshCarSelect() {
+  const prev = carSelect.value;
+  carSelect.innerHTML = '<option value="">— choose a car —</option>';
+  cars.forEach((c, i) => {
+    const o = document.createElement('option'); o.value = i;
+    o.textContent = c.name + ' — ' + c.trim; carSelect.appendChild(o);
+  });
+  if (prev !== '' && parseInt(prev) < cars.length) carSelect.value = prev;
+  else if (cars.length > 0 && prev === '') carSelect.value = '0';
+}
+
+// ── Modal: tiers ──
+function renderTierRows() {
+  document.getElementById('tierRows').innerHTML = modalTiers.map((t, i) => `
+    <div class="tier-row">
+      <input type="number" value="${t.down}" min="0" step="1000" onchange="modalTiers[${i}].down=parseInt(this.value)||0">
+      <input type="number" value="${t.monthly}" min="0" step="1" onchange="modalTiers[${i}].monthly=parseInt(this.value)||0">
+      <button class="row-remove" onclick="removeTierRow(${i})" ${modalTiers.length<=1?'disabled style="opacity:0.3;cursor:default;"':''}>✕</button>
+    </div>`).join('');
+}
+function addTierRow() { modalTiers.push({down:0,monthly:0}); renderTierRows(); }
+function removeTierRow(i) { if(modalTiers.length>1){modalTiers.splice(i,1);renderTierRows();} }
+
+// ── Modal: km mode ──
+function setKmMode(mode) {
+  modalKmMode = mode;
+  document.getElementById('kmFlatSection').style.display = mode==='flat' ? '' : 'none';
+  document.getElementById('kmScheduleSection').style.display = mode==='schedule' ? '' : 'none';
+  const btns = document.getElementById('kmModeTab').querySelectorAll('button');
+  btns[0].className = mode==='flat' ? 'active' : '';
+  btns[1].className = mode==='schedule' ? 'active' : '';
+}
+
+function renderKmRows() {
+  document.getElementById('kmRows').innerHTML = modalKmRows.map((r, i) => `
+    <div class="km-row">
+      <input type="number" value="${r.km}" min="0" step="5000" onchange="modalKmRows[${i}].km=parseInt(this.value)||0">
+      <input type="number" value="${r.monthly}" min="0" step="1" onchange="modalKmRows[${i}].monthly=parseInt(this.value)||0">
+      <button class="row-remove" onclick="removeKmRow(${i})" ${modalKmRows.length<=1?'disabled style="opacity:0.3;cursor:default;"':''}>✕</button>
+    </div>`).join('');
+}
+function addKmRow() { modalKmRows.push({km:0,monthly:0}); renderKmRows(); }
+function removeKmRow(i) { if(modalKmRows.length>1){modalKmRows.splice(i,1);renderKmRows();} }
+
+function openAddModal() {
+  editingIndex = -1;
+  document.getElementById('modalTitle').textContent = 'Add car';
+  document.getElementById('mName').value = '';
+  document.getElementById('mTrim').value = '';
+  document.getElementById('mKmIncl').value = '10000';
+  document.getElementById('mExtraKm').value = '300';
+  document.getElementById('mMaxKm').value = '0';
+  document.getElementById('mRange').value = '';
+  document.getElementById('mTow').value = '';
+  modalTiers = [{down:0,monthly:0}]; renderTierRows();
+  modalKmMode = 'flat'; setKmMode('flat');
+  modalKmRows = [{km:10000,monthly:0}]; renderKmRows();
+  document.getElementById('modalOverlay').classList.add('active');
+}
+
+function openEditModal() {
+  const idx = carSelect.value!=='' ? parseInt(carSelect.value) : -1;
+  if(idx<0){alert('Select a car first.');return;}
+  editingIndex = idx;
+  const car = cars[idx];
+  document.getElementById('modalTitle').textContent = 'Edit car';
+  document.getElementById('mName').value = car.name;
+  document.getElementById('mTrim').value = car.trim;
+  document.getElementById('mKmIncl').value = car.kmIncluded||10000;
+  document.getElementById('mExtraKm').value = car.extraKmCostPer5k||300;
+  document.getElementById('mMaxKm').value = car.maxKm||0;
+  document.getElementById('mRange').value = car.range||'';
+  document.getElementById('mTow').value = car.tow||'';
+  modalTiers = car.tiers.map(t=>({...t})); renderTierRows();
+  modalKmMode = car.kmMode || 'flat'; setKmMode(modalKmMode);
+  modalKmRows = (car.kmSchedule||[]).length ? car.kmSchedule.map(r=>({...r})) : [{km:10000,monthly:0}];
+  renderKmRows();
+  document.getElementById('modalOverlay').classList.add('active');
+}
+
+function closeModal() { document.getElementById('modalOverlay').classList.remove('active'); }
+
+function saveCar() {
+  // Read tier values from DOM
+  document.getElementById('tierRows').querySelectorAll('.tier-row').forEach((row, i) => {
+    const inp = row.querySelectorAll('input');
+    modalTiers[i].down = parseInt(inp[0].value)||0;
+    modalTiers[i].monthly = parseInt(inp[1].value)||0;
+  });
+  // Read km schedule from DOM
+  document.getElementById('kmRows').querySelectorAll('.km-row').forEach((row, i) => {
+    const inp = row.querySelectorAll('input');
+    modalKmRows[i].km = parseInt(inp[0].value)||0;
+    modalKmRows[i].monthly = parseInt(inp[1].value)||0;
+  });
+
+  const obj = {
+    name: document.getElementById('mName').value.trim()||'Unnamed',
+    trim: document.getElementById('mTrim').value.trim()||'',
+    tiers: [...modalTiers].sort((a,b)=>a.down-b.down),
+    kmMode: modalKmMode,
+    kmIncluded: parseInt(document.getElementById('mKmIncl').value)||10000,
+    extraKmCostPer5k: parseInt(document.getElementById('mExtraKm').value)||0,
+    maxKm: parseInt(document.getElementById('mMaxKm').value)||0,
+    kmSchedule: [...modalKmRows].sort((a,b)=>a.km-b.km),
+    range: parseInt(document.getElementById('mRange').value)||0,
+    tow: parseInt(document.getElementById('mTow').value)||0
+  };
+  if(editingIndex>=0) cars[editingIndex]=obj;
+  else { cars.push(obj); selectedTiers[cars.length-1]=0; }
+  closeModal(); refreshCarSelect();
+  if(editingIndex<0) carSelect.value=cars.length-1;
+  update();
+}
+
+function deleteSelected() {
+  const idx = carSelect.value!==''?parseInt(carSelect.value):-1;
+  if(idx<0){alert('Select a car first.');return;}
+  if(!confirm('Delete '+cars[idx].name+'?'))return;
+  cars.splice(idx,1);
+  const ns={}; cars.forEach((_,i)=>{ns[i]=selectedTiers[i<idx?i:i+1]||0;});
+  selectedTiers=ns; refreshCarSelect(); update();
+}
+
+carSelect.addEventListener('change', update);
+tierSelect.addEventListener('change', function(){ selectedTiers[parseInt(carSelect.value)]=parseInt(this.value); update(); });
+periodSelect.addEventListener('change', update);
+drivingRange.addEventListener('input', update);
+commuteKm.addEventListener('input', update);
+commuteDays.addEventListener('input', update);
+document.getElementById('chartMetric').addEventListener('change', update);
+document.getElementById('chartSort').addEventListener('change', update);
+
+refreshCarSelect();
+carSelect.value = '0';
+update();
+
+function toggleSection(id) {
+  document.getElementById(id).classList.toggle('collapsed');
+}
+</script>
+</body>
+</html>
