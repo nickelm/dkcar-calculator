@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bilvalg — buy or lease · Summer 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* === SHARED TOKENS — keep identical across index / feb2026 / summer2026 === */
+:root{--paper:#E4E9EC;--paper-2:#F3F6F7;--ink:#152736;--soft:#4A6072;--rule:#BFCBD2;
+  --under:#2F7D5E;--under-l:#8FBFA8;--mid:#B87A22;--mid-l:#DFC28C;--over:#9E4A3A;--over-l:#CFA096;--blue:#2F5E96}
+
+/* === SHARED CHROME — topnav, keep identical across pages === */
+.topnav{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px;
+  border-bottom:1px solid var(--rule);padding-bottom:10px;margin-bottom:22px}
+.topnav .brand{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:15px;
+  letter-spacing:-.01em;color:var(--ink);text-decoration:none;margin-right:14px}
+.topnav a:not(.brand){font-size:12px;padding:5px 11px;color:var(--soft);text-decoration:none;
+  border:1px solid transparent;border-radius:2px;white-space:nowrap}
+.topnav a:not(.brand):hover{color:var(--ink);border-color:var(--rule)}
+.topnav a[aria-current=page]{background:var(--ink);color:var(--paper-2);border-color:var(--ink)}
+.topnav a:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+/* === END SHARED CHROME === */
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:Inter,system-ui,sans-serif;
+  font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1010px;margin:0 auto;padding:22px 18px 80px}
+h1{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:clamp(26px,5.4vw,42px);
+  line-height:1.02;margin:0 0 6px;letter-spacing:-.02em}
+.sub{color:var(--soft);font-size:13.5px;margin:0 0 20px;max-width:64ch}
+h2{font-family:"Bricolage Grotesque",sans-serif;font-size:19px;font-weight:600;margin:36px 0 3px;letter-spacing:-.01em}
+.h2note{color:var(--soft);font-size:12.5px;margin:0 0 16px;max-width:66ch}
+
+.bar-controls{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:16px}
+.modes{display:flex;border:1px solid var(--ink);border-radius:2px;overflow:hidden}
+.modes button{font:inherit;font-size:13px;font-weight:500;padding:7px 16px;background:transparent;color:var(--ink);border:0;cursor:pointer}
+.modes button[aria-pressed=true]{background:var(--ink);color:var(--paper-2)}
+.chk{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--soft);cursor:pointer}
+.chk input{width:15px;height:15px;accent-color:var(--blue);margin:0}
+
+.row{display:grid;grid-template-columns:128px 1fr;gap:12px;align-items:center;margin-bottom:8px}
+.rlabel{font-size:12.5px;line-height:1.2}
+.rlabel b{display:block;font-weight:600;font-size:13.5px}
+.rlabel em{font-style:normal;color:var(--soft);font-size:10px;letter-spacing:.07em;text-transform:uppercase}
+.rlabel .cash{font-size:10px;letter-spacing:.03em;text-transform:uppercase;font-weight:600;color:var(--soft)}
+.rlabel .cash.bad{color:var(--over)}
+.track{position:relative;height:32px;background:#fff;border:1px solid var(--rule)}
+.bars{display:flex;height:100%;transition:width .4s cubic-bezier(.2,.7,.3,1)}
+.seg1.u{background:var(--under)}.seg1.m{background:var(--mid)}.seg1.o{background:var(--over)}
+.seg2.u{background:var(--under-l)}.seg2.m{background:var(--mid-l)}.seg2.o{background:var(--over-l)}
+.tag{position:absolute;top:50%;transform:translateY(-50%);font-family:"IBM Plex Mono",monospace;
+  font-size:12px;font-weight:600;white-space:nowrap;z-index:4}
+.tick{position:absolute;top:-3px;bottom:-3px;z-index:3}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:11px;color:var(--soft);margin:13px 0 0}
+.legend i{display:inline-block;width:16px;height:0;border-top-width:2px;border-top-style:solid;vertical-align:4px;margin-right:6px}
+.legend i.sq{height:11px;width:11px;border:0;vertical-align:-1px}
+
+.verdict{border-left:4px solid var(--blue);padding:12px 0 12px 15px;font-size:14px;line-height:1.6;margin:22px 0 6px}
+.verdict b{color:var(--blue)}
+
+details{background:var(--paper-2);border:1px solid var(--rule);border-radius:3px;margin-bottom:10px}
+summary{cursor:pointer;padding:13px 16px;font-family:"Bricolage Grotesque",sans-serif;font-weight:600;
+  font-size:15.5px;list-style:none;display:flex;align-items:center;gap:10px}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"+";font-family:"IBM Plex Mono",monospace;font-size:16px;color:var(--blue);width:12px}
+details[open] summary::before{content:"\2013"}
+summary span{font-family:Inter,sans-serif;font-weight:400;font-size:11.5px;color:var(--soft);margin-left:auto;text-align:right}
+.body{padding:0 16px 18px}
+.note{font-size:12.5px;color:var(--soft);margin:0 0 14px;max-width:68ch}
+.grid{display:grid;gap:14px 18px;grid-template-columns:repeat(auto-fit,minmax(148px,1fr))}
+label{display:block;font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:var(--soft);margin-bottom:4px;font-weight:500}
+input,select{width:100%;padding:7px 8px;border:1px solid var(--rule);background:#fff;
+  font-family:"IBM Plex Mono",monospace;font-size:13.5px;color:var(--ink);border-radius:2px}
+input:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.derived{font-family:"IBM Plex Mono",monospace;font-size:12.5px;color:var(--blue);margin-top:5px}
+table{width:100%;border-collapse:collapse;font-size:12.5px;font-family:"IBM Plex Mono",monospace}
+th,td{text-align:right;padding:7px 6px;border-bottom:1px solid var(--rule);white-space:nowrap;vertical-align:top}
+th:first-child,td:first-child{text-align:left;font-family:Inter,sans-serif}
+th{font-family:Inter,sans-serif;font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--soft);font-weight:500}
+.ncap{font-size:9.5px;letter-spacing:.06em;padding:1px 5px;border:1px solid;font-family:Inter,sans-serif}
+.s5{color:var(--under);border-color:var(--under)}.s4{color:var(--mid);border-color:var(--mid)}
+.s0{color:var(--over);border-color:var(--over)}
+.hp{font-size:9.5px;font-family:Inter,sans-serif;letter-spacing:.05em;text-transform:uppercase}
+.hp.std{color:var(--under)}.hp.opt{color:var(--mid)}.hp.no{color:var(--over);font-weight:600}
+.tw{overflow-x:auto}
+.q{font-size:10px;color:var(--soft);font-family:Inter,sans-serif;letter-spacing:.05em;text-transform:uppercase}
+.q.real{color:var(--under);font-weight:600}
+footer{border-top:1px solid var(--rule);padding-top:14px;font-size:11.5px;color:var(--soft);line-height:1.65;margin-top:34px}
+@media(max-width:600px){.row{grid-template-columns:94px 1fr}.rlabel b{font-size:12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav class="topnav">
+  <a class="brand" href="index.html">Bilvalg</a>
+  <a href="feb2026.html">Feb 2026 · lease</a>
+  <a href="summer2026.html" aria-current="page">Summer 2026 · buy or lease</a>
+</nav>
+
+<h1>Buy or lease?</h1>
+<p class="sub">Seven electric cars, Danish prices, summer 2026. The first chart is the payment — what leaves the account each month. The second is what the four years actually cost you once you account for owning something at the end.</p>
+
+<div class="bar-controls">
+  <div class="modes" role="group" aria-label="Show">
+    <button id="mBoth" aria-pressed="true">Both</button>
+    <button id="mBuy" aria-pressed="false">Buy</button>
+    <button id="mLease" aria-pressed="false">Lease</button>
+  </div>
+  <label class="chk"><input type="checkbox" id="runToggle"> add electricity, road tax, service</label>
+</div>
+
+<div id="ladder"></div>
+<div class="legend">
+  <span><i style="border-color:var(--under)"></i>Target</span>
+  <span><i style="border-color:var(--ink);border-top-style:dashed"></i>Paying today</span>
+  <span><i class="sq" style="background:var(--under-l)"></i>Running costs, when shown</span>
+  <span style="color:var(--over)">Red = more cash up front than you want</span>
+</div>
+
+<h2>What four years really costs</h2>
+<p class="h2note">Lease: everything you pay, and you hand the keys back. Buy: everything you pay over the same 48 months, plus settling the rest of the loan, minus what the car is then worth. Shown per month so the two are comparable.</p>
+<div id="ladder2"></div>
+
+<div class="verdict" id="verdict"></div>
+
+<details>
+  <summary>Household <span id="sHouse"></span></summary>
+  <div class="body">
+    <p class="note">Distance decides the lease side, because mileage bands are priced steeply.</p>
+    <div class="grid">
+      <div><label for="days">School days / year</label><input type="number" id="days" value="200"></div>
+      <div><label for="kmday">Km per school day</label><input type="number" id="kmday" value="80"></div>
+      <div><label for="other">Other km / year</label><input type="number" id="other" value="6000" step="500">
+        <div class="derived" id="totkm"></div></div>
+      <div><label for="elpris">Electricity, kr./kWh</label><input type="number" id="elpris" value="2.20" step="0.05"></div>
+      <div><label for="target">Monthly target, kr.</label><input type="number" id="target" value="3000" step="100"></div>
+      <div><label for="today">Paying today, kr./mo</label><input type="number" id="today" value="6000" step="100"></div>
+      <div><label for="cashcap">Max cash up front, kr.</label><input type="number" id="cashcap" value="20000" step="1000"></div>
+    </div>
+  </div>
+</details>
+
+<details>
+  <summary>Buying <span id="sBuy"></span></summary>
+  <div class="body">
+    <p class="note">Calibrated against Nordania's calculator: 170.000 kr., 17.000 kr. down, 60 months returns 2.897,52 kr./month and 21.674,53 kr. in credit costs. This model reproduces both to the øre. Fees are financed into the principal, which is why the ÅOP is 5,41% while the debitorrente is only 2,79%.</p>
+    <div class="grid">
+      <div><label for="bdownpct">Down payment, %</label><input type="number" id="bdownpct" value="10" min="10" max="60"></div>
+      <div><label for="byrs">Term, years</label><input type="number" id="byrs" value="5" min="1" max="8"></div>
+      <div><label for="brate">Debitorrente, %</label><input type="number" id="brate" value="2.79" step="0.01"></div>
+      <div><label for="ffee">Financed fee, % of loan</label><input type="number" id="ffee" value="4.7307" step="0.01"></div>
+      <div><label for="ffix">Financed fee, fixed kr.</label><input type="number" id="ffix" value="1850" step="50"></div>
+      <div><label for="ufee">Paid at signing, kr.</label><input type="number" id="ufee" value="825" step="25"></div>
+      <div><label for="resid">Resale after 4 yr, % of new</label><input type="number" id="resid" value="52" min="10" max="90"></div>
+      <div><label for="service">Service &amp; tyres, kr./yr</label><input type="number" id="service" value="2500" step="250"></div>
+    </div>
+    <p class="note" id="refcheck" style="margin-top:14px"></p>
+  </div>
+</details>
+
+<details>
+  <summary>Leasing <span id="sLease"></span></summary>
+  <div class="body">
+    <p class="note">Every quote below is a real one you collected. Where a quote covers fewer kilometres than you drive, the gap is priced with the two rates here.</p>
+    <div class="grid">
+      <div><label for="lkmrate">Raise allowance, kr./km</label><input type="number" id="lkmrate" value="0.55" step="0.05"></div>
+      <div><label for="lover">Overrun penalty, kr./km</label><input type="number" id="lover" value="0.85" step="0.05"></div>
+      <div><label for="horizon">Compare over, months</label><input type="number" id="horizon" value="48" min="24" max="96" step="12"></div>
+    </div>
+  </div>
+</details>
+
+<details>
+  <summary>The cars <span>prices · heat pump · quotes</span></summary>
+  <div class="body">
+    <p class="note">Heat pump column: standard, cost of the pack that adds it, or not available. The winter pack price is added to the purchase price automatically.</p>
+    <div class="tw"><table id="cartable"></table></div>
+  </div>
+</details>
+
+<footer>
+  Euro NCAP: Volvo EX30, Kia EV3 and MG4 five stars; Renault 5, Renault 4 and Hyundai Inster four stars; the European Citroën ë-C3 has never been tested. Lease quotes collected July 2026; all are 48 months except the ë-C3 at 36. Battery warranty 8 years / 160.000 km to 70% throughout. Insurance excluded — it costs the same either way. Not financial advice.
+</footer>
+</div>
+
+<script>
+/* ================= CAR DATA — edit here =================
+   winterPack: kr. added to purchase price to get a heat pump.
+   hp: 'std' | 'opt' | 'no'
+   ========================================================= */
+const CARS=[
+ {id:'ec3', name:'Citroën ë-C3', trim:'VTR Sport · 44 kWh', ncap:0, ncapTxt:'untested',
+  price:175000, cons:18.0, roadTax:920, hp:'no', winterPack:0,
+  lease:{down:49995, monthly:1545, months:36, kmYear:10000}},
+
+ {id:'ins', name:'Hyundai Inster', trim:'49 kWh', ncap:4, ncapTxt:'4\u2605',
+  price:175000, cons:16.0, roadTax:920, hp:'opt', winterPack:9000,
+  lease:{down:9995, monthly:3945, months:48, kmYear:25000}},
+
+ {id:'r5',  name:'Renault 5', trim:'evolution EV40', ncap:4, ncapTxt:'4\u2605',
+  price:189990, cons:16.5, roadTax:920, hp:'std', winterPack:0,
+  lease:{down:14995, monthly:3195, months:48, kmYear:25000}},
+
+ {id:'r4',  name:'Renault 4', trim:'evolution EV40', ncap:4, ncapTxt:'4\u2605',
+  price:199990, cons:16.7, roadTax:920, hp:'std', winterPack:0,
+  lease:{down:14995, monthly:3495, months:48, kmYear:25000}},
+
+ {id:'mg4', name:'MG4', trim:'Standard', ncap:5, ncapTxt:'5\u2605',
+  price:219999, cons:17.0, roadTax:920, hp:'opt', winterPack:8000,
+  lease:{down:29995, monthly:3595, months:48, kmYear:25000}},
+
+ {id:'ex30',name:'Volvo EX30', trim:'Single Motor · 51 kWh', ncap:5, ncapTxt:'5\u2605',
+  price:244900, cons:17.0, roadTax:920, hp:'std', winterPack:0,
+  lease:{down:19995, monthly:3395, months:48, kmYear:15000}},
+
+ {id:'ev3', name:'Kia EV3', trim:'SR Access · 58 kWh', ncap:5, ncapTxt:'5\u2605',
+  price:249999, cons:16.5, roadTax:920, hp:'opt', winterPack:10000,
+  lease:{down:29995, monthly:3895, months:48, kmYear:25000}}
+];
+/* ========================================================= */
+
+const kr=n=>new Intl.NumberFormat('da-DK',{maximumFractionDigits:0}).format(Math.round(n));
+const kr2=n=>new Intl.NumberFormat('da-DK',{minimumFractionDigits:2,maximumFractionDigits:2}).format(n);
+const $=id=>document.getElementById(id);
+const v=id=>parseFloat($(id).value)||0;
+let mode='both';
+
+const annualKm=()=>v('days')*v('kmday')+v('other');
+const buyPrice=c=>c.price+(c.hp==='opt'?c.winterPack:0);
+
+function loanOf(price){
+  const dp=price*v('bdownpct')/100, loan=price-dp;
+  const financed=loan*(1+v('ffee')/100)+v('ffix');
+  const n=Math.round(v('byrs')*12), r=v('brate')/100/12;
+  const pay=r===0?financed/n:financed*r/(1-Math.pow(1+r,-n));
+  return {pay,dp,loan,n,r,financed,credit:pay*n-loan+v('ufee')};
+}
+/* outstanding balance after k payments */
+function balance(L,k){
+  if(k>=L.n)return 0;
+  const m=L.n-k;
+  return L.r===0?L.pay*m:L.pay*(1-Math.pow(1+L.r,-m))/L.r;
+}
+
+function running(c,leaseServiceIncluded){
+  const km=annualKm();
+  return (km/100*c.cons*v('elpris')+c.roadTax+(leaseServiceIncluded?0:v('service')))/12;
+}
+
+function buyCase(c){
+  const p=buyPrice(c), L=loanOf(p), H=v('horizon');
+  const run=running(c,false);
+  const cash=L.dp+v('ufee');
+  const total=cash+L.pay*Math.min(L.n,H)+balance(L,H)-p*v('resid')/100;
+  return {kind:'Buy',c,pay:L.pay,run,cash,total,perMonth:total/H,months:L.n,keeps:true};
+}
+
+function leaseCase(c){
+  const q=c.lease, km=annualKm(), H=v('horizon');
+  const uplift=Math.max(0,km-q.kmYear)*v('lkmrate')/12;
+  const pay=q.monthly+uplift;
+  const run=running(c,true);
+  const total=(q.down+pay*q.months)*(H/q.months);
+  return {kind:'Lease',c,pay,run,cash:q.down,total,perMonth:total/H,months:q.months,keeps:false,
+          shortKm:q.kmYear<km,term:q.months};
+}
+
+function drawLadder(el,rows,key,fmt,showRun){
+  const target=v('target'),today=v('today'),cap=v('cashcap');
+  const max=Math.max(today*1.1,...rows.map(r=>r[key]+(showRun?r.run:0)))*1.05;
+  el.innerHTML=rows.map(r=>{
+    const base=r[key], tot=base+(showRun?r.run:0);
+    const cls=tot<=target?'u':tot<=today?'m':'o';
+    const w1=Math.min(100,base/max*100), w2=showRun?Math.min(100-w1,r.run/max*100):0;
+    const w=w1+w2, inside=w>34;
+    return '<div class="row"><div class="rlabel"><b>'+r.c.name+'</b><em>'+r.kind+
+      (r.kind==='Lease'?' '+r.term+' mdr':'')+'</em><div class="cash'+(r.cash>cap?' bad':'')+'">'+
+      kr(r.cash)+' down</div></div><div class="track">'+
+      '<div class="tick" style="left:'+(target/max*100)+'%;border-left:2px solid var(--under)"></div>'+
+      '<div class="tick" style="left:'+(today/max*100)+'%;border-left:1px dashed var(--ink)"></div>'+
+      '<div class="bars" style="width:'+w+'%"><div class="seg1 '+cls+'" style="width:'+(w1/w*100)+'%"></div>'+
+      '<div class="seg2 '+cls+'" style="width:'+(w2/w*100)+'%"></div></div>'+
+      '<div class="tag" style="'+(inside?'right:calc('+(100-w)+'% + 8px);color:#fff':'left:calc('+w+'% + 8px);color:var(--ink)')+'">'+
+      fmt(r,tot)+'</div></div></div>';
+  }).join('');
+}
+
+function render(){
+  const km=annualKm(),H=v('horizon'),showRun=$('runToggle').checked;
+  $('totkm').textContent=kr(km)+' km / year';
+  $('sHouse').textContent=kr(km)+' km/yr · target '+kr(v('target'))+' kr.';
+  $('sBuy').textContent=v('bdownpct')+'% down · '+v('byrs')+' yr · '+v('brate')+'% debitorrente';
+  $('sLease').textContent='compared over '+H+' months';
+  const ref=(function(){const s=$('bdownpct').value;$('bdownpct').value=10;const L=loanOf(170000);$('bdownpct').value=s;return L;})();
+  $('refcheck').innerHTML='<b>Calibration check:</b> 170.000 kr., 10% down, '+ref.n+' months gives <b>'+
+    kr2(ref.pay)+' kr./month</b> and <b>'+kr2(ref.credit)+' kr.</b> in credit costs. Nordania gives 2.897,52 and 21.674,53.';
+
+  const rows=[];
+  CARS.forEach(c=>{if(mode!=='lease')rows.push(buyCase(c));if(mode!=='buy')rows.push(leaseCase(c));});
+
+  const a=[...rows].sort((x,y)=>(x.pay+(showRun?x.run:0))-(y.pay+(showRun?y.run:0)));
+  drawLadder($('ladder'),a,'pay',(r,t)=>kr(t)+' kr.',showRun);
+
+  const b=[...rows].sort((x,y)=>x.perMonth-y.perMonth);
+  drawLadder($('ladder2'),b,'perMonth',(r,t)=>kr(t)+' kr./mo · '+kr(r.total)+' total',false);
+
+  const cheapPay=a[0], cheapReal=b[0];
+  const buys=rows.filter(r=>r.kind==='Buy'), leases=rows.filter(r=>r.kind==='Lease');
+  const bestBuy=[...buys].sort((x,y)=>x.perMonth-y.perMonth)[0];
+  const bestLease=[...leases].sort((x,y)=>x.perMonth-y.perMonth)[0];
+  const gap=bestLease.perMonth-bestBuy.perMonth;
+  $('verdict').innerHTML='<b>Lowest payment:</b> '+cheapPay.c.name+', '+cheapPay.kind.toLowerCase()+', at '+
+    kr(cheapPay.pay+(showRun?cheapPay.run:0))+' kr./month. <b>Lowest real cost over '+H+' months:</b> '+
+    cheapReal.c.name+', '+cheapReal.kind.toLowerCase()+', at '+kr(cheapReal.perMonth)+' kr./month. '+
+    (gap>0?'Across the whole set, the best purchase beats the best lease by '+kr(gap)+
+      ' kr./month, or '+kr(gap*H)+' kr. over the period — because at the end you own a car and the lease leaves you with nothing.'
+     :'The best lease is currently ahead of the best purchase.');
+
+  $('cartable').innerHTML='<tr><th>Car</th><th>NCAP</th><th>Heat pump</th><th>To buy</th><th>Lease</th><th>Down</th><th>Km/yr</th><th>Lease total</th><th>% of price</th></tr>'+
+   CARS.map(c=>{const q=c.lease, tot=q.down+q.monthly*q.months, p=buyPrice(c);
+    const hpTxt=c.hp==='std'?'standard':c.hp==='opt'?'+'+kr(c.winterPack)+' kr.':'not available';
+    return '<tr><td>'+c.name+'<div class="q" style="text-transform:none;letter-spacing:0">'+c.trim+'</div></td>'+
+      '<td><span class="ncap s'+c.ncap+'">'+c.ncapTxt+'</span></td>'+
+      '<td><span class="hp '+(c.hp==='std'?'std':c.hp==='opt'?'opt':'no')+'">'+hpTxt+'</span></td>'+
+      '<td>'+kr(p)+'</td><td>'+kr(q.monthly)+'</td><td>'+kr(q.down)+'</td>'+
+      '<td>'+kr(q.kmYear)+'</td><td>'+kr(tot)+'</td>'+
+      '<td><b>'+Math.round(tot/p*100)+'%</b></td></tr>';
+   }).join('');
+}
+document.querySelectorAll('input,select').forEach(e=>e.addEventListener('input',render));
+[['mBoth','both'],['mBuy','buy'],['mLease','lease']].forEach(function(p){
+  $(p[0]).addEventListener('click',function(){mode=p[1];
+    ['mBoth','mBuy','mLease'].forEach(function(x){$(x).setAttribute('aria-pressed',x===p[0]);});render();});
+});
+render();
+</script>
+</body>
+</html>
